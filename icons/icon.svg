@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Blackjack Stratégie de Base">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#197246"/>
+      <stop offset="65%" stop-color="#0b3d26"/>
+      <stop offset="100%" stop-color="#062215"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6df8d"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#9e7a1b"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#felt)"/>
+  <rect x="20" y="20" width="472" height="472" rx="96" fill="none" stroke="url(#gold)" stroke-width="5" stroke-opacity="0.45"/>
+  <!-- Back card -->
+  <g transform="translate(222 258) rotate(-14)" filter="url(#shadow)">
+    <rect x="-82" y="-116" width="164" height="232" rx="18" fill="#faf7f0" stroke="#d9d4c7" stroke-width="3"/>
+    <text x="-60" y="-76" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="800" fill="#c62828">J</text>
+    <path d="M-47 -52 C-47 -60 -58 -60 -58 -52 C-58 -45 -47 -37 -47 -37 C-47 -37 -36 -45 -36 -52 C-36 -60 -47 -60 -47 -52 Z" fill="#c62828"/>
+  </g>
+  <!-- Front Ace of Spades -->
+  <g transform="translate(278 264) rotate(8)" filter="url(#shadow)">
+    <rect x="-84" y="-118" width="168" height="236" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+    <text x="-62" y="-76" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="800" fill="#14181f">A</text>
+    <path d="M0 -42 C0 -42 -42 -4 -42 26 C-42 46 -26 56 -11 50 C-7 48 -4 45 -3 41 C-4 54 -10 64 -20 70 L20 70 C10 64 4 54 3 41 C4 45 7 48 11 50 C26 56 42 46 42 26 C42 -4 0 -42 0 -42 Z" fill="#14181f"/>
+  </g>
+  <!-- Gold 21 chip badge -->
+  <g transform="translate(380 388)" filter="url(#shadow)">
+    <circle cx="0" cy="0" r="56" fill="url(#gold)"/>
+    <circle cx="0" cy="0" r="46" fill="#0b3d26" stroke="#f6df8d" stroke-width="3" stroke-dasharray="9 6"/>
+    <text x="0" y="13" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="900" fill="#f6df8d">21</text>
+  </g>
+</svg>
