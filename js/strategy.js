@@ -12,6 +12,7 @@ export const ACTION_LABELS_FR = {
 
 /**
  * Tableau de Stratégie de Base — 8 jeux, S17 (croupier s'arrête sur tous les 17),
+ * ENHC (format européen sans carte cachée : sur un Blackjack croupier, doubles et splits sont perdus),
  * Double sur les 2 premières cartes, DAS (Double après Split), Late Surrender (optionnel).
  *
  * Codes :
@@ -27,7 +28,7 @@ export const HARD_TABLE = {
   8:  ['H', 'H', 'H', 'H', 'H', 'H', 'H', 'H', 'H', 'H'],
   9:  ['H', 'D', 'D', 'D', 'D', 'H', 'H', 'H', 'H', 'H'],
   10: ['D', 'D', 'D', 'D', 'D', 'D', 'D', 'D', 'H', 'H'],
-  11: ['D', 'D', 'D', 'D', 'D', 'D', 'D', 'D', 'D', 'H'],
+  11: ['D', 'D', 'D', 'D', 'D', 'D', 'D', 'D', 'H', 'H'],
   12: ['H', 'H', 'S', 'S', 'S', 'H', 'H', 'H', 'H', 'H'],
   13: ['S', 'S', 'S', 'S', 'S', 'H', 'H', 'H', 'H', 'H'],
   14: ['S', 'S', 'S', 'S', 'S', 'H', 'H', 'H', 'H', 'H'],
@@ -54,10 +55,10 @@ export const PAIR_TABLE = {
   '5':  ['D', 'D', 'D', 'D', 'D', 'D', 'D', 'D', 'H', 'H'],
   '6':  ['P', 'P', 'P', 'P', 'P', 'H', 'H', 'H', 'H', 'H'],
   '7':  ['P', 'P', 'P', 'P', 'P', 'P', 'H', 'H', 'H', 'H'],
-  '8':  ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+  '8':  ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'H', 'H'],
   '9':  ['P', 'P', 'P', 'P', 'P', 'S', 'P', 'P', 'S', 'S'],
   '10': ['S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S', 'S'],
-  'A':  ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+  'A':  ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'H'],
 };
 
 export const STRATEGY_CHART_DATA = {
@@ -155,10 +156,16 @@ function buildExplanation({ category, action, code, evalResult, pairKey, upcardK
 
   if (category === 'pair') {
     if (pairKey === 'A') {
-      return `On sépare toujours les As : deux chances de toucher 21 face à ${dealerTxt}.`;
+      if (action === 'split') {
+        return `On sépare les As face à ${dealerTxt} : deux chances de toucher 21.`;
+      }
+      return `En règle européenne (sans carte cachée), face à un As on ne sépare pas les As pour éviter de perdre les deux mises sur un Blackjack croupier : tirez.`;
     }
     if (pairKey === '8') {
-      return `On sépare toujours une paire de 8 : deux mains partant de 8 valent bien mieux qu'un 16 dur face à ${dealerTxt}.`;
+      if (action === 'split') {
+        return `On sépare les 8 face à ${dealerTxt} : deux mains partant de 8 valent bien mieux qu'un 16 dur.`;
+      }
+      return `En règle européenne (sans carte cachée), face à ${dealerTxt} on ne sépare pas les 8 à cause du risque de Blackjack croupier : tirez.`;
     }
     if (pairKey === '10') {
       return `20 est une main quasi gagnante : on ne sépare jamais deux cartes valant 10.`;
@@ -235,6 +242,9 @@ function buildExplanation({ category, action, code, evalResult, pairKey, upcardK
     return `Le croupier est en position fragile avec un ${dealerTxt} : restez sur ${total} pour le laisser sauter.`;
   }
   // action === 'hit'
+  if (total === 11 && (upcardKey === '10' || upcardKey === 'A')) {
+    return `En règle européenne (sans carte cachée), on ne double pas 11 face à ${dealerTxt} à cause du risque de Blackjack croupier : tirez.`;
+  }
   if (code === 'D' && !canDouble) {
     return `Idéalement il faudrait doubler ce ${total} face à ${dealerTxt} ; sinon on tire.`;
   }

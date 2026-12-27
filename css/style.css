@@ -613,6 +613,24 @@ button:disabled {
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.dock-reload-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.dock-reload-msg {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
 .feedback-note {
   display: block;
   width: 100%;
@@ -1116,6 +1134,21 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.settings-lock-note {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.setting-row.is-disabled {
+  opacity: 0.48;
 }
 
 .setting-block {

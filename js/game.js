@@ -84,25 +84,32 @@ export function reloadBankroll(state, amount = RELOAD_AMOUNT) {
   return state;
 }
 
+export function isRoundInProgress(state) {
+  return state.round.phase === 'player_turn' || state.round.phase === 'dealer_turn';
+}
+
 export function updateSettings(state, partial) {
   const prevBetting = state.settings.bettingMode;
   const prevTraining = state.settings.trainingMode;
+  const locked = isRoundInProgress(state);
 
   if (typeof partial.allowSurrender === 'boolean') {
     state.settings.allowSurrender = partial.allowSurrender;
   }
 
-  if (typeof partial.bettingMode === 'boolean') {
-    state.settings.bettingMode = partial.bettingMode;
-    if (partial.bettingMode) {
-      state.settings.trainingMode = 'full';
+  if (!locked) {
+    if (typeof partial.bettingMode === 'boolean') {
+      state.settings.bettingMode = partial.bettingMode;
+      if (partial.bettingMode) {
+        state.settings.trainingMode = 'full';
+      }
     }
-  }
 
-  if (partial.trainingMode === 'fast' || partial.trainingMode === 'full') {
-    state.settings.trainingMode = partial.trainingMode;
-    if (partial.trainingMode === 'fast') {
-      state.settings.bettingMode = false;
+    if (partial.trainingMode === 'fast' || partial.trainingMode === 'full') {
+      state.settings.trainingMode = partial.trainingMode;
+      if (partial.trainingMode === 'fast') {
+        state.settings.bettingMode = false;
+      }
     }
   }
 
@@ -198,7 +205,7 @@ export function getHandOptions(state, hand = getActiveHand(state)) {
   }
   const ev = evaluateHand(hand.cards);
   const firstTwo = hand.cards.length === 2;
-  const enoughFunds = !state.settings.bettingMode || state.bankroll >= hand.bet;
+  const enoughFunds = state.settings.trainingMode === 'fast' || state.bankroll >= hand.bet;
 
   // Après séparation des As, une seule carte est distribuée (pas de re-split ni double).
   const isSplitAce = hand.isSplitHand && hand.cards[0]?.rank === 'A';
@@ -254,6 +261,12 @@ export function dealRound(state, rng) {
   } else if (state.settings.trainingMode === 'full') {
     // En mode Main complète sans mises manuelles, on applique une mise fixe automatique
     mainBet = DEFAULT_FLAT_BET;
+    if (state.bankroll < mainBet) {
+      return {
+        ok: false,
+        reason: `Solde insuffisant (${mainBet} € requis). Rechargez votre banque.`,
+      };
+    }
     state.bankroll = roundMoney(state.bankroll - mainBet);
     state.stats.netProfit = roundMoney(state.stats.netProfit - mainBet);
   }
@@ -413,6 +426,9 @@ export function performPlayerAction(state, action, rng) {
     advanceToNextHandOrDealer(state);
   } else if (action === 'double') {
     const extraBet = hand.bet;
+    if (state.bankroll < extraBet) {
+      return { ok: false, reason: 'Solde insuffisant.' };
+    }
     state.bankroll = roundMoney(state.bankroll - extraBet);
     state.stats.netProfit = roundMoney(state.stats.netProfit - extraBet);
     hand.bet = roundMoney(hand.bet + extraBet);
@@ -422,6 +438,9 @@ export function performPlayerAction(state, action, rng) {
     advanceToNextHandOrDealer(state);
   } else if (action === 'split') {
     const extraBet = hand.bet;
+    if (state.bankroll < extraBet) {
+      return { ok: false, reason: 'Solde insuffisant.' };
+    }
     state.bankroll = roundMoney(state.bankroll - extraBet);
     state.stats.netProfit = roundMoney(state.stats.netProfit - extraBet);
 
@@ -548,10 +567,10 @@ export function settleRound(state) {
       outcome = 'blackjack';
       returned = roundMoney(hand.bet + hand.bet * BLACKJACK_PAYOUT);
     } else if (dealerBJ) {
-      // Règle européenne OBO (cohérente avec la stratégie S17 DAS) :
-      // sur un Blackjack croupier, seule la mise initiale est perdue (rembourse le double).
+      // Règle européenne stricte ENHC (No Hole Card) :
+      // sur un Blackjack croupier, toute la mise engagée est perdue (doubles et splits inclus).
       outcome = 'lose';
-      returned = hand.doubled ? roundMoney(hand.bet * 0.5) : 0;
+      returned = 0;
     } else if (dealerEval.isBust || pEval.total > dealerEval.total) {
       outcome = 'win';
       returned = roundMoney(hand.bet * 2);

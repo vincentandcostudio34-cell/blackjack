@@ -41,8 +41,8 @@ export function sanitizeState(raw, createFallback) {
   }
 
   const bankroll =
-    typeof raw.bankroll === 'number' && Number.isFinite(raw.bankroll) && raw.bankroll >= 0
-      ? raw.bankroll
+    typeof raw.bankroll === 'number' && Number.isFinite(raw.bankroll)
+      ? Math.max(0, raw.bankroll)
       : DEFAULT_BANKROLL;
 
   const stats = {

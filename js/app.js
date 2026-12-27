@@ -5,7 +5,7 @@ import {
   clearBetSpot,
   createInitialState,
   dealRound,
-  finishDealerTurn,
+  isRoundInProgress,
   performPlayerAction,
   playDealerStep,
   prepareBettingPhase,
@@ -362,12 +362,10 @@ function wireEvents() {
   // Settings controls
   document.querySelectorAll('[data-training-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (isRoundInProgress(state)) return;
       cancelAsyncTimers();
       const mode = btn.getAttribute('data-training-mode');
       updateSettings(state, { trainingMode: mode });
-      if (state.round.phase === 'dealer_turn') {
-        finishDealerTurn(state);
-      }
       commit({ animate: false });
     });
   });
@@ -378,6 +376,10 @@ function wireEvents() {
   });
 
   refs.toggleBetting.addEventListener('change', () => {
+    if (isRoundInProgress(state)) {
+      refs.toggleBetting.checked = state.settings.bettingMode;
+      return;
+    }
     cancelAsyncTimers();
     updateSettings(state, { bettingMode: refs.toggleBetting.checked });
     uiState.selectedSpot = 'main';

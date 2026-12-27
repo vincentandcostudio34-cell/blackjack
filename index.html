@@ -124,7 +124,7 @@
           </div>
           <div id="sidebet-banner" class="sidebet-banner hidden"></div>
           <div id="table-hint" class="table-hint">
-            <span class="rule-pill">BLACKJACK PAIE 3:2 · 8 JEUX · S17 · DAS</span>
+            <span class="rule-pill">BLACKJACK PAIE 3:2 · 8 JEUX · S17 · ENHC · DAS</span>
           </div>
         </section>
 
@@ -243,7 +243,12 @@
             <button id="btn-rebet" class="btn btn--secondary" type="button">Même mise</button>
             <button id="btn-deal-bet" class="btn btn--primary" type="button">Distribuer</button>
           </div>
-          <button id="btn-reload-inline" class="btn btn--gold-outline hidden" type="button">
+        </div>
+
+        <!-- Barre de recharge quand le solde est insuffisant (tous modes avec mise) -->
+        <div id="dock-reload-bar" class="dock-reload-bar hidden">
+          <span id="dock-reload-msg" class="dock-reload-msg">Solde insuffisant pour rejouer</span>
+          <button id="btn-reload-inline" class="btn btn--gold-outline" type="button">
             Recharger +1 000 €
           </button>
         </div>
@@ -264,7 +269,7 @@
           <div>
             <h2 id="modal-chart-title">Tableau de Stratégie de Base</h2>
             <p id="chart-rules-subtitle" class="modal-subtitle">
-              8 jeux · S17 · Double 2 cartes · DAS
+              8 jeux · S17 · ENHC · Double 2 cartes · DAS
             </p>
           </div>
           <button class="modal-close" type="button" data-close-modal="modal-chart" aria-label="Fermer">×</button>
@@ -295,6 +300,10 @@
         </div>
 
         <div class="settings-list">
+          <div id="settings-lock-note" class="settings-lock-note hidden">
+            Main en cours : terminez cette main pour changer de mode.
+          </div>
+
           <!-- Mode d'entraînement -->
           <div class="setting-block">
             <div class="setting-label">Mode d'entraînement</div>

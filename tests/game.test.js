@@ -6,6 +6,7 @@ import {
   createInitialState,
   dealRound,
   finishDealerTurn,
+  getHandOptions,
   performPlayerAction,
   resetSession,
   updateSettings,
@@ -201,4 +202,87 @@ test('state survives JSON serialization round-trip cleanly', () => {
   assert.equal(restored.stats.elapsedSeconds, 45);
   assert.equal(restored.shoe.dealtCount, state.shoe.dealtCount);
   assert.equal(restored.round.phase, state.round.phase);
+});
+
+test('strict ENHC: dealer Blackjack takes full doubled bet and full split bets', () => {
+  // Doubled hand vs dealer BJ
+  const doubleState = createInitialState();
+  // p1=6, d1=10, p2=5 (11), double card=9 (20), dealer2=A (BJ)
+  stackShoe(doubleState, [c('6', 'S'), c('10', 'H'), c('5', 'D'), c('9', 'C'), c('A', 'S')]);
+  dealRound(doubleState);
+  performPlayerAction(doubleState, 'double');
+  finishDealerTurn(doubleState);
+  assert.equal(doubleState.round.phase, 'round_over');
+  assert.equal(doubleState.round.playerHands[0].outcome, 'lose');
+  assert.equal(doubleState.round.playerHands[0].payout, 0);
+  assert.equal(doubleState.bankroll, 980); // Lost full doubled 20€
+
+  // Split hand vs dealer BJ
+  const splitState = createInitialState();
+  // p1=8, d1=10, p2=8, split1=10 (18), split2=9 (17), dealer2=A (BJ)
+  stackShoe(splitState, [
+    c('8', 'S'),
+    c('10', 'H'),
+    c('8', 'D'),
+    c('10', 'C'),
+    c('9', 'H'),
+    c('A', 'S'),
+  ]);
+  dealRound(splitState);
+  performPlayerAction(splitState, 'split');
+  performPlayerAction(splitState, 'stand');
+  performPlayerAction(splitState, 'stand');
+  finishDealerTurn(splitState);
+  assert.equal(splitState.round.phase, 'round_over');
+  assert.equal(splitState.round.playerHands[0].payout, 0);
+  assert.equal(splitState.round.playerHands[1].payout, 0);
+  assert.equal(splitState.bankroll, 980); // Lost both 10€ split bets
+});
+
+test('bankroll never goes negative and sanitizeState clamps negative values to 0', () => {
+  // Less than flat bet (10€) blocks deal in standard full mode
+  const lowState = createInitialState();
+  lowState.bankroll = 5;
+  const blockedDeal = dealRound(lowState);
+  assert.equal(blockedDeal.ok, false);
+  assert.equal(lowState.bankroll, 5);
+
+  // Exactly 10€ allows deal (bankroll -> 0), then disables and blocks double/split
+  const exactState = createInitialState();
+  exactState.bankroll = 10;
+  stackShoe(exactState, [c('8', 'S'), c('6', 'H'), c('8', 'D'), c('5', 'C')]);
+  assert.equal(dealRound(exactState).ok, true);
+  assert.equal(exactState.bankroll, 0);
+  const opts = getHandOptions(exactState);
+  assert.equal(opts.canDouble, false);
+  assert.equal(opts.canSplit, false);
+  assert.equal(performPlayerAction(exactState, 'double').ok, false);
+  assert.equal(performPlayerAction(exactState, 'split').ok, false);
+  assert.equal(exactState.bankroll, 0);
+
+  // Reloading a legacy negative bankroll clamps to 0, NOT 1000
+  const sanitized = sanitizeState({ bankroll: -25 }, createInitialState);
+  assert.equal(sanitized.bankroll, 0);
+});
+
+test('updateSettings blocks changing trainingMode or bettingMode mid-hand', () => {
+  const state = createInitialState();
+  stackShoe(state, [c('10', 'S'), c('6', 'H'), c('8', 'D'), c('10', 'C'), c('9', 'S')]);
+  dealRound(state);
+  assert.equal(state.round.phase, 'player_turn');
+  assert.equal(state.bankroll, 990);
+
+  updateSettings(state, { trainingMode: 'fast' });
+  updateSettings(state, { bettingMode: true });
+  assert.equal(state.settings.trainingMode, 'full');
+  assert.equal(state.settings.bettingMode, false);
+  assert.equal(state.round.phase, 'player_turn');
+  assert.equal(state.round.playerHands[0].bet, 10);
+
+  // Finish the hand -> now switching mode succeeds
+  performPlayerAction(state, 'stand');
+  finishDealerTurn(state);
+  assert.equal(state.round.phase, 'round_over');
+  updateSettings(state, { trainingMode: 'fast' });
+  assert.equal(state.settings.trainingMode, 'fast');
 });

@@ -168,3 +168,75 @@ test('key edge cases: 8,8 with canSplit=false, 5,5 never splits, surrender 15v10
     'hit',
   );
 });
+
+test('ENHC (European No-Hole-Card) adjustments: 11v10, 8,8v10/A, A,AvA', () => {
+  // 11 vs 10 -> hit, 11 vs A -> hit, 11 vs 9 -> double
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('6', 'S'), c('5', 'H')],
+      dealerUpcard: c('10', 'D'),
+      canDouble: true,
+    }).action,
+    'hit',
+  );
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('6', 'S'), c('5', 'H')],
+      dealerUpcard: c('A', 'D'),
+      canDouble: true,
+    }).action,
+    'hit',
+  );
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('6', 'S'), c('5', 'H')],
+      dealerUpcard: c('9', 'D'),
+      canDouble: true,
+    }).action,
+    'double',
+  );
+
+  // 8,8 vs 10 -> hit, 8,8 vs A -> hit, 8,8 vs 9 -> split
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('8', 'S'), c('8', 'H')],
+      dealerUpcard: c('10', 'D'),
+      canSplit: true,
+    }).action,
+    'hit',
+  );
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('8', 'S'), c('8', 'H')],
+      dealerUpcard: c('A', 'D'),
+      canSplit: true,
+    }).action,
+    'hit',
+  );
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('8', 'S'), c('8', 'H')],
+      dealerUpcard: c('9', 'D'),
+      canSplit: true,
+    }).action,
+    'split',
+  );
+
+  // A,A vs A -> hit, A,A vs 10 -> split
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('A', 'S'), c('A', 'H')],
+      dealerUpcard: c('A', 'D'),
+      canSplit: true,
+    }).action,
+    'hit',
+  );
+  assert.equal(
+    getOptimalStrategy({
+      cards: [c('A', 'S'), c('A', 'H')],
+      dealerUpcard: c('10', 'D'),
+      canSplit: true,
+    }).action,
+    'split',
+  );
+});

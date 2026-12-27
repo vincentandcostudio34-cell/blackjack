@@ -1,8 +1,8 @@
-import { MAIN_BET_CONFIG, SIDE_BETS_CONFIG } from './config.js';
+import { DEFAULT_FLAT_BET, MAIN_BET_CONFIG, SIDE_BETS_CONFIG } from './config.js';
 import { SUIT_META, evaluateHand, formatHandTotal } from './shoe.js';
 import { STRATEGY_CHART_DATA } from './strategy.js';
 import { formatDuration } from './timer.js';
-import { getAccuracyPercent, getHandOptions } from './game.js';
+import { getAccuracyPercent, getHandOptions, isRoundInProgress } from './game.js';
 
 const SUIT_SVGS = {
   S: '<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M32 6C24 18 10 27 10 38c0 8 6 13 13 13 4 0 7-2 8-4-.5 5-3 9-7 11h16c-4-2-6.5-6-7-11 1 2 4 4 8 4 7 0 13-5 13-13C54 27 40 18 32 6z"/></svg>',
@@ -88,7 +88,12 @@ export function getDomRefs() {
     dockNextBetting: document.getElementById('dock-next-betting'),
     dockBetting: document.getElementById('dock-betting'),
     betError: document.getElementById('bet-error'),
+    dockReloadBar: document.getElementById('dock-reload-bar'),
+    dockReloadMsg: document.getElementById('dock-reload-msg'),
     btnReloadInline: document.getElementById('btn-reload-inline'),
+    btnStartDeal: document.getElementById('btn-start-deal'),
+    btnNextHand: document.getElementById('btn-next-hand'),
+    btnRebetDeal: document.getElementById('btn-rebet-deal'),
 
     btnHit: document.getElementById('btn-hit'),
     btnStand: document.getElementById('btn-stand'),
@@ -96,6 +101,7 @@ export function getDomRefs() {
     btnSplit: document.getElementById('btn-split'),
     btnSurrender: document.getElementById('btn-surrender'),
 
+    settingsLockNote: document.getElementById('settings-lock-note'),
     segFull: document.getElementById('seg-full'),
     segFast: document.getElementById('seg-fast'),
     trainingModeDesc: document.getElementById('training-mode-desc'),
@@ -115,8 +121,12 @@ export function renderApp(refs, state, uiState) {
   const { round, stats, shoe, settings } = state;
 
   // Header & Bankroll
+  const minNeeded = settings.bettingMode ? MAIN_BET_CONFIG.minBet : DEFAULT_FLAT_BET;
   refs.bankrollValue.textContent = formatMoney(state.bankroll);
-  refs.bankrollBtn.classList.toggle('is-low', state.bankroll < MAIN_BET_CONFIG.minBet);
+  refs.bankrollBtn.classList.toggle(
+    'is-low',
+    settings.trainingMode === 'full' && state.bankroll < minNeeded,
+  );
 
   // Mini stats
   refs.statHands.textContent = String(stats.handsPlayed);
@@ -168,6 +178,12 @@ export function renderApp(refs, state, uiState) {
   renderDock(refs, state, uiState);
 
   // Settings controls sync
+  const modeLocked = isRoundInProgress(state);
+  refs.settingsLockNote.classList.toggle('hidden', !modeLocked);
+  refs.segFull.disabled = modeLocked;
+  refs.segFast.disabled = modeLocked;
+  refs.toggleBetting.disabled = modeLocked;
+  refs.toggleBetting.closest('.setting-row')?.classList.toggle('is-disabled', modeLocked);
   refs.segFull.classList.toggle('is-active', settings.trainingMode === 'full');
   refs.segFast.classList.toggle('is-active', settings.trainingMode === 'fast');
   refs.toggleSurrender.checked = settings.allowSurrender;
@@ -352,10 +368,28 @@ function renderDock(refs, state, uiState) {
     refs.btnSurrender.disabled = !opts.canSurrender;
   }
 
+  const minNeeded = settings.bettingMode ? MAIN_BET_CONFIG.minBet : DEFAULT_FLAT_BET;
+  const lowFunds =
+    settings.trainingMode === 'full' &&
+    (phase === 'idle' || phase === 'round_over' || phase === 'betting') &&
+    state.bankroll < minNeeded;
+
+  refs.dockReloadBar.classList.toggle('hidden', !lowFunds);
+  if (lowFunds) {
+    refs.dockReloadMsg.textContent = `Solde insuffisant (${minNeeded} € requis pour rejouer)`;
+  }
+
+  refs.btnStartDeal.disabled =
+    !settings.bettingMode && settings.trainingMode === 'full' && state.bankroll < DEFAULT_FLAT_BET;
+
   if (phase === 'round_over' || phase === 'fast_feedback') {
     const showBettingNext = settings.bettingMode && phase === 'round_over';
     refs.dockNextSimple.classList.toggle('hidden', showBettingNext);
     refs.dockNextBetting.classList.toggle('hidden', !showBettingNext);
+    refs.btnNextHand.disabled =
+      !settings.bettingMode && settings.trainingMode === 'full' && state.bankroll < DEFAULT_FLAT_BET;
+    refs.btnRebetDeal.disabled =
+      settings.bettingMode && state.bankroll < MAIN_BET_CONFIG.minBet;
   }
 
   if (phase === 'betting') {
@@ -365,12 +399,11 @@ function renderDock(refs, state, uiState) {
     } else {
       refs.betError.classList.add('hidden');
     }
-    refs.btnReloadInline.classList.toggle('hidden', state.bankroll >= MAIN_BET_CONFIG.minBet);
   }
 }
 
 export function renderStrategyChart(refs, tab, allowSurrender) {
-  refs.chartRulesSubtitle.textContent = `8 jeux · S17 · Double 2 cartes · DAS · Abandon ${allowSurrender ? 'actif' : 'inactif'}`;
+  refs.chartRulesSubtitle.textContent = `8 jeux · S17 · ENHC · Double 2 cartes · DAS · Abandon ${allowSurrender ? 'actif' : 'inactif'}`;
 
   let rows = STRATEGY_CHART_DATA.hardRows;
   if (tab === 'soft') rows = STRATEGY_CHART_DATA.softRows;
